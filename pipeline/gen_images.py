@@ -4,6 +4,7 @@
 Usage: python3 pipeline/gen_images.py films/<id>
 
 Reads  films/<id>/images.json   [{"id": "bg-city", "prompt": "...", "seed": 7, "steps": 4}, ...]
+"seed" is NOT sent (Cloudflare refuses it): results are random, so change "seed" only to force a new take.
 Writes films/<id>/assets/img/<id>.<jpg|png> and assets/img/manifest.json
 
 An image is only requested again when its prompt, seed or steps change, so a fix round costs nothing.
@@ -31,30 +32,26 @@ def call(account, token, body):
         return json.loads(r.read())
 
 
-def generate(account, token, prompt, seed, steps):
-    # The docs name the step field "steps" in one place and "num_steps" in another: try both.
+def generate(account, token, prompt, steps):
+    # Cloudflare's schema accepts only "prompt" and "steps" (max 8): no seed, no size (checked 2026-12-06).
     last = None
-    for key in ("steps", "num_steps"):
-        body = {"prompt": prompt, key: steps}
-        if seed is not None:
-            body["seed"] = seed
-        for attempt in range(3):
-            try:
-                data = call(account, token, body)
-                img = (data.get("result") or {}).get("image")
-                if not img:
-                    raise RuntimeError(f"no image in response: {str(data)[:300]}")
-                return base64.b64decode(img)
-            except urllib.error.HTTPError as e:
-                last = f"HTTP {e.code}: {e.read()[:400].decode(errors='ignore')}"
-                if e.code == 400:
-                    break  # try the other field name
-                if e.code == 429 or "limit" in last.lower():
-                    raise SystemExit(f"Cloudflare daily free allowance or rate limit reached: {last}")
-                time.sleep(5 * (attempt + 1))
-            except (urllib.error.URLError, TimeoutError, RuntimeError) as e:
-                last = str(e)
-                time.sleep(5 * (attempt + 1))
+    for attempt in range(3):
+        try:
+            data = call(account, token, {"prompt": prompt, "steps": steps})
+            img = (data.get("result") or {}).get("image")
+            if not img:
+                raise RuntimeError(f"no image in response: {str(data)[:300]}")
+            return base64.b64decode(img)
+        except urllib.error.HTTPError as e:
+            last = f"HTTP {e.code}: {e.read()[:400].decode(errors='ignore')}"
+            if e.code == 400:
+                break
+            if e.code == 429:
+                raise SystemExit(f"Cloudflare daily free allowance or rate limit reached: {last}")
+            time.sleep(5 * (attempt + 1))
+        except (urllib.error.URLError, TimeoutError, RuntimeError) as e:
+            last = str(e)
+            time.sleep(5 * (attempt + 1))
     raise SystemExit(f"image request failed: {last}")
 
 
@@ -88,7 +85,7 @@ def main():
         raise SystemExit("CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN are not set (repo Settings > Secrets > Actions)")
 
     for iid, prompt, seed, steps, h in todo:
-        raw = generate(account, token, prompt, seed, steps)
+        raw = generate(account, token, prompt, min(steps, 8))
         ext = "png" if raw[:4] == b"\x89PNG" else "jpg"
         old = manifest.get(iid, {}).get("file")
         if old and old != f"{iid}.{ext}" and (out / old).exists():
