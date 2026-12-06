@@ -1,0 +1,2 @@
+4ea7a14f5ef164587c39447387d270cd56a5c88b 2026-12-01
+source: https://github.com/win4r/video-director (folder video-director/), evals/ omitted
