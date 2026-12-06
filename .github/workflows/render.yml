@@ -1,0 +1,157 @@
+# Renders every film whose folder changed in a push (or the one named in a manual run).
+# Stage comes from films/<id>/film.json "stage": assets | draft | master.
+#   assets: Flux images (Cloudflare) + Kokoro voice and word timings, committed back. No video.
+#   draft:  assets + a fast low-res render + QA report, committed back. MP4 kept as a run artifact.
+#   master: assets + full render + QA, MP4 published as a GitHub Release.
+name: render
+
+on:
+  push:
+    paths: ["films/**"]
+  workflow_dispatch:
+    inputs:
+      film:
+        description: "Film folder name under films/"
+        required: true
+      stage:
+        description: "Override the stage in film.json (leave empty to use it)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    # Commits made by this workflow carry [render] and must not start it again.
+    if: ${{ !contains(github.event.head_commit.message, '[render]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Which films changed
+        id: films
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            films="${{ inputs.film }}"
+          else
+            before="${{ github.event.before }}"
+            if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+              git fetch origin "${{ github.event.repository.default_branch }}" --quiet || true
+              before=$(git merge-base HEAD "origin/${{ github.event.repository.default_branch }}" 2>/dev/null || git rev-list --max-parents=0 HEAD | tail -1)
+            fi
+            films=$(git diff --name-only "$before" HEAD -- films/ | cut -d/ -f2 | sort -u | tr '\n' ' ')
+          fi
+          keep=""
+          for f in $films; do [ -f "films/$f/film.json" ] && keep="$keep $f"; done
+          echo "list=$(echo $keep)" >> "$GITHUB_OUTPUT"
+          echo "Films to process: ${keep:-none}"
+
+      - name: System packages
+        if: steps.films.outputs.list != ''
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-noto-core fonts-noto-color-emoji > /dev/null
+
+      - uses: actions/setup-python@v5
+        if: steps.films.outputs.list != ''
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - uses: actions/setup-node@v4
+        if: steps.films.outputs.list != ''
+        with:
+          node-version: "20"
+
+      - name: Python packages (CPU-only torch for Kokoro)
+        if: steps.films.outputs.list != ''
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r pipeline/requirements.txt
+
+      - name: Cache Kokoro voice model
+        if: steps.films.outputs.list != ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-kokoro-v1
+
+      - name: Cache voice renders (reused while narration.json is unchanged)
+        if: steps.films.outputs.list != ''
+        uses: actions/cache@v4
+        with:
+          path: films/*/build/voice.wav
+          key: voice-${{ hashFiles('films/*/narration.json') }}
+
+      - name: Playwright + Chromium
+        if: steps.films.outputs.list != ''
+        working-directory: pipeline
+        run: |
+          npm install --no-audit --no-fund --silent
+          npx playwright install chromium
+
+      - name: Build
+        if: steps.films.outputs.list != ''
+        shell: bash
+        run: |
+          set -o pipefail
+          for f in ${{ steps.films.outputs.list }}; do
+            python3 pipeline/run_film.py "films/$f" --stage "${{ inputs.stage }}" 2>&1 | tee "films/$f/qa-log.txt" || echo "$f" >> failed.txt
+          done
+          [ ! -f failed.txt ] || { echo "Failed: $(cat failed.txt)"; exit 1; }
+
+      - name: Keep MP4s as run artifacts (7 days)
+        if: always() && steps.films.outputs.list != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: videos
+          path: films/*/build/*.mp4
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Publish master renders as Releases
+        if: success() && steps.films.outputs.list != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          for f in ${{ steps.films.outputs.list }}; do
+            mp4="films/$f/build/$f-master.mp4"
+            [ -f "$mp4" ] || continue
+            tag="$f-r${{ github.run_number }}"
+            gh release create "$tag" "$mp4" films/$f/build/*.srt --target "${{ github.sha }}" \
+              --title "$f (run ${{ github.run_number }})" \
+              --notes "Master render of films/$f from ${{ github.sha }}. QA report: films/$f/qa/"
+          done
+
+      - name: Commit assets, timings and QA back to the branch
+        if: always() && steps.films.outputs.list != ''
+        shell: bash
+        run: |
+          git config user.name "render-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in ${{ steps.films.outputs.list }}; do
+            git add "films/$f/assets" "films/$f/voice.json" "films/$f/qa" "films/$f/qa-log.txt" 2>/dev/null || true
+          done
+          git diff --cached --quiet && { echo "Nothing to commit"; exit 0; }
+          git commit -q -m "[render] ${{ steps.films.outputs.list }} (run ${{ github.run_number }})"
+          branch="${GITHUB_REF#refs/heads/}"
+          for i in 1 2 3; do
+            git pull --rebase -q origin "$branch" && git push -q origin "HEAD:$branch" && exit 0
+            sleep 5
+          done
+          echo "Could not push results back"; exit 1
