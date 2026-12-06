@@ -1,0 +1,5 @@
+# torch is installed first from the CPU-only index (see .github/workflows/render.yml)
+kokoro>=0.9.4
+soundfile
+numpy
+Pillow
