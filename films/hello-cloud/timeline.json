@@ -1,0 +1,22 @@
+{
+  "meta": { "w": 1920, "h": 1080, "fps": 30, "dur": 10.0, "clock": "voice", "register": "clean",
+            "loop": false, "grid": "none",
+            "vo": { "status": "ESTIMATED", "file": "build/voice.wav", "rateWps": 2.6 } },
+  "objects": [ { "id": "sky", "role": "constant", "what": "Flux sky-city image, slow push-in" } ],
+  "vo": [
+    { "id": "L1", "text": "Hello from the cloud.", "from": 0.6, "to": 2.2, "words": [] },
+    { "id": "L2", "text": "Every frame of this video was drawn on GitHub.", "from": 2.6, "to": 5.6, "words": [] }
+  ],
+  "scenes": [
+    { "id": "open", "start": 0.0, "end": 6.0, "beats": { "hook": 0.0, "line2": 2.6 } },
+    { "id": "close", "start": 6.0, "end": 10.0, "beats": { "outro": 6.2 } }
+  ],
+  "cuts": [],
+  "texts": [
+    { "id": "hook", "text": "Made in the cloud", "from": 0.0, "to": 6.0, "role": "hook", "px": 128,
+      "box": [392, 294, 1136, 167] },
+    { "id": "outro", "text": "Rendered on GitHub Actions", "from": 6.2, "to": 10.0, "role": "term", "px": 72,
+      "box": [433, 464, 1053, 103] }
+  ],
+  "terms": [ "cloud", "GitHub" ]
+}

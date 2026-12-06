@@ -1,0 +1,11 @@
+{
+  "voice": "af_heart",
+  "speed": 0.9,
+  "lang": "a",
+  "lead": 0.6,
+  "gap": 0.35,
+  "lines": [
+    { "id": "L1", "text": "Hello from the cloud." },
+    { "id": "L2", "text": "Every frame of this video was drawn on GitHub." }
+  ]
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hello cloud</title>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #10131a; }
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  #bg { position: absolute; inset: -4%; background: linear-gradient(#f6c9a8, #8fb3d9); background-size: cover;
+        background-position: center 30%; transform-origin: 50% 40%; }
+  .t { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font-family: "Noto Sans", sans-serif;
+       font-weight: 800; text-shadow: 0 4px 24px rgba(0,0,0,.55), 0 0 2px rgba(0,0,0,.9); opacity: 0; }
+  .t span { background: rgba(8, 12, 20, .78); padding: 6px 36px 14px; border-radius: 24px; }
+  #hook { top: 300px; font-size: 128px; letter-spacing: -1px; }
+  #outro { top: 470px; font-size: 72px; }
+  #cap { position: absolute; left: 0; right: 0; bottom: 90px; text-align: center; font: 600 48px "Noto Sans", sans-serif;
+         color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+  #scrim { position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(0,0,0,.45)); }
+</style>
+</head>
+<body>
+<div id="stage"><div id="bg"></div><div id="scrim"></div>
+  <div id="hook" class="t"><span>Made in the cloud</span></div>
+  <div id="outro" class="t"><span>Rendered on GitHub Actions</span></div>
+  <div id="cap"></div>
+</div>
+<script>
+// Build contract: time is the only input. DUR, FPS, READY, seek(t).
+window.FPS = 30;
+let TL, VO = [];
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const fade = (t, from, to, d = 0.4) => clamp(Math.min((t - from) / d, (to - t) / d));
+
+window.READY = (async () => {
+  TL = await (await fetch("timeline.json")).json();
+  window.DUR = TL.meta.dur;
+  // Measured timings (voice.json, written by pipeline/tts.py) win over the timeline's estimates.
+  try { VO = (await (await fetch("voice.json")).json()).vo; } catch { VO = TL.vo; }
+  try {
+    const man = await (await fetch("assets/img/manifest.json")).json();
+    const src = "assets/img/" + man["sky-city"].file;
+    await new Promise((ok, bad) => { const i = new Image(); i.onload = ok; i.onerror = bad; i.src = src; });
+    $("bg").style.backgroundImage = `url(${src})`;
+  } catch { /* no image yet: the gradient stands in */ }
+})();
+
+window.seek = t => {
+  const text = id => TL.texts.find(x => x.id === id);
+  $("bg").style.transform = `scale(${1 + 0.06 * (t / DUR)})`;
+  const h = text("hook"), o = text("outro");
+  // The hook is fully on screen from frame 0 (muted autoplay); the outro snaps in.
+  $("hook").style.opacity = t < h.to ? Math.min(1, (h.to - t) / 0.3) : 0;
+  $("outro").style.opacity = fade(t, o.from, o.to + 1, 0.1);
+  const line = VO.find(l => t >= l.from && t < l.to + 0.3);
+  $("cap").textContent = line ? line.text : "";
+};
+</script>
+</body>
+</html>
