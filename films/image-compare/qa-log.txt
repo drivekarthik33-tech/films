@@ -1,0 +1,7 @@
+== image-compare: stage assets
++ /opt/hostedtoolcache/Python/3.12.16/x64/bin/python3 /home/runner/work/films/films/pipeline/gen_images.py films/image-compare
+images: 1 listed, 1 to generate (about 58 Neurons)
+  rooftop-garden.jpg  756 KB
++ /opt/hostedtoolcache/Python/3.12.16/x64/bin/python3 /home/runner/work/films/films/pipeline/tts.py films/image-compare
+no narration.json: skipping voice
+assets ready: images in assets/img/, word timings in voice.json
