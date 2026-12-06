@@ -43,7 +43,8 @@ Don't poll in a tight loop. A 5–6 min film takes roughly 30–90 min to master
 ## Rules
 
 - Images: Cloudflare's free allowance is 10,000 Neurons a day, about 170 images at 1024×1024.
-  Only changed prompts are regenerated; change a prompt or seed deliberately. Images come back square
+  Only changed prompts are regenerated. Cloudflare takes no seed, so every take is random: the
+  committed image is the take; change `seed` in images.json only to ask for a new one. Images come back square
   (1024×1024) as far as we know: compose prompts with room to crop to 16:9 and use `object-fit: cover`.
 - FLUX.1 [schnell] only (Apache 2.0, fine for monetised channels). Never FLUX.1 [dev] (non-commercial).
 - Never write a token, key or password into the repo. Secrets live in repo Settings → Secrets → Actions:
