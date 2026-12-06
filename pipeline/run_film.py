@@ -108,6 +108,14 @@ def main():
         print("assets ready: images in assets/img/, word timings in voice.json")
         return
 
+    if stage == "master":
+        sys.path.insert(0, str(HERE))
+        import prompt_guard
+        todo = prompt_guard.unreviewed(film_dir)
+        if todo:
+            raise SystemExit("copyright review missing for images: " + ", ".join(todo) +
+                             ' (add "review": {"ok": true, "notes": "..."} to each after looking at it)')
+
     tl_file = film_dir / "timeline.json"
     if not tl_file.exists():
         raise SystemExit("timeline.json is required for draft and master (schema: skills/video-director/references/briefs.md §2)")

@@ -21,6 +21,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import prompt_guard  # noqa: E402  copyright guard: blocks owned names/styles, adds the originality clause
+
 MODEL = "@cf/black-forest-labs/flux-1-schnell"
 
 
@@ -62,6 +65,8 @@ def main():
         print("no images.json: skipping images")
         return
     spec = json.loads(spec_file.read_text())
+    if not prompt_guard.check_film(film):
+        raise SystemExit("prompt guard blocked images.json: rewrite the prompts as original, unbranded descriptions")
     out = film / "assets" / "img"
     out.mkdir(parents=True, exist_ok=True)
     man_file = out / "manifest.json"
@@ -69,7 +74,7 @@ def main():
 
     todo = []
     for item in spec:
-        iid, prompt = item["id"], item["prompt"]
+        iid, prompt = item["id"], prompt_guard.with_clause(item["prompt"])
         seed, steps = item.get("seed", 1), int(item.get("steps", 4))
         h = hashlib.sha256(json.dumps([prompt, seed, steps]).encode()).hexdigest()[:16]
         entry = manifest.get(iid)
@@ -91,7 +96,8 @@ def main():
         if old and old != f"{iid}.{ext}" and (out / old).exists():
             (out / old).unlink()
         (out / f"{iid}.{ext}").write_bytes(raw)
-        manifest[iid] = {"hash": h, "file": f"{iid}.{ext}", "seed": seed, "steps": steps}
+        manifest[iid] = {"hash": h, "file": f"{iid}.{ext}", "seed": seed, "steps": steps, "model": MODEL,
+                         "licence": "FLUX.1 [schnell], Apache-2.0", "prompt_sent": prompt}
         man_file.write_text(json.dumps(manifest, indent=2) + "\n")
         print(f"  {iid}.{ext}  {len(raw) // 1024} KB")
 
