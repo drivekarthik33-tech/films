@@ -1,0 +1,178 @@
+{
+  "file": "films/hello-cloud/build/hello-cloud-draft.mp4",
+  "info": {
+    "w": 1920,
+    "h": 1080,
+    "fps": 15.0,
+    "dur": 10.0,
+    "vfr": false,
+    "avg_fps": 15.0,
+    "audio": true
+  },
+  "picture": {
+    "frame0": {
+      "mean": 174.0,
+      "contrast": 54.7
+    },
+    "flashes": [],
+    "pops": [],
+    "cuts": [],
+    "frozen": [
+      {
+        "from": 0.6,
+        "to": 2.87,
+        "secs": 2.27,
+        "to_end": false
+      },
+      {
+        "from": 2.93,
+        "to": 5.73,
+        "secs": 2.8,
+        "to_end": false
+      },
+      {
+        "from": 6.8,
+        "to": 10.0,
+        "secs": 3.2,
+        "to_end": true
+      }
+    ],
+    "flat": [],
+    "median_step": 0.03
+  },
+  "cuts_vs_plan": null,
+  "audio": {
+    "lufs": -13.7,
+    "true_peak": -1.5,
+    "loudest_at": 1.1,
+    "loudest_db": -6.1,
+    "p90_db": -11.9,
+    "silence_threshold_db": -30.0,
+    "silences": [
+      {
+        "from": 0.0,
+        "to": 0.95
+      },
+      {
+        "from": 2.0,
+        "to": 3.2
+      },
+      {
+        "from": 5.85,
+        "to": 9.95
+      }
+    ],
+    "silence_before_peak": true,
+    "planned_silences": []
+  },
+  "texts": [
+    {
+      "text": "Made in the cloud",
+      "role": "hook",
+      "from": 0.0,
+      "box": [
+        392.0,
+        294.0,
+        1136.0,
+        167.0
+      ],
+      "px": 128,
+      "font_px": 134.7,
+      "contrast": 12.1,
+      "lines": 1,
+      "clipped": false,
+      "at": 0.1,
+      "off_frame": false
+    },
+    {
+      "text": "Rendered on GitHub Actions",
+      "role": "term",
+      "from": 6.2,
+      "box": [
+        433.0,
+        464.0,
+        1053.0,
+        103.0
+      ],
+      "px": 72,
+      "font_px": 76.4,
+      "contrast": 12.0,
+      "lines": 1,
+      "clipped": false,
+      "at": 6.3,
+      "off_frame": false
+    }
+  ],
+  "sheets": {
+    "beats": "films/hello-cloud/qa/beats_sheet.jpg",
+    "phone": "films/hello-cloud/qa/phone_sheet.jpg",
+    "hook": "films/hello-cloud/qa/hook_sheet.jpg"
+  },
+  "checks": [
+    {
+      "level": "PASS",
+      "check": "render vs plan",
+      "detail": "1920x1080, 15 fps, 10 s"
+    },
+    {
+      "level": "PASS",
+      "check": "frame 0",
+      "detail": "mean 174.0, contrast 54.7; still confirm it's a finished composition"
+    },
+    {
+      "level": "PASS",
+      "check": "hook text",
+      "detail": "'Made in the cloud' at 0.1 s: ~134.7 px font (>= 84), contrast 12.1:1 (>= 7:1)"
+    },
+    {
+      "level": "PASS",
+      "check": "term text",
+      "detail": "'Rendered on GitHub Actions' at 6.3 s: ~76.4 px font (>= 48), contrast 12.0:1 (>= 7:1)"
+    },
+    {
+      "level": "PASS",
+      "check": "single-frame flashes",
+      "detail": "none"
+    },
+    {
+      "level": "PASS",
+      "check": "pops",
+      "detail": "none"
+    },
+    {
+      "level": "INFO",
+      "check": "detected cuts",
+      "detail": "[]"
+    },
+    {
+      "level": "WARN",
+      "check": "frozen stretch",
+      "detail": "0.6-2.87 s (2.27 s): designed hold or dead air?"
+    },
+    {
+      "level": "WARN",
+      "check": "frozen stretch",
+      "detail": "2.93-5.73 s (2.8 s): designed hold or dead air?"
+    },
+    {
+      "level": "WARN",
+      "check": "frozen stretch",
+      "detail": "6.8-10.0 s (3.2 s): final hold"
+    },
+    {
+      "level": "PASS",
+      "check": "loudness",
+      "detail": "-13.7 LUFS (target -14.0 +/-1), true peak -1.5 dBTP (<= -1.0)"
+    },
+    {
+      "level": "INFO",
+      "check": "loudest moment",
+      "detail": "loudest 100 ms at 1.1 s (-6.1 dBFS); voice clock: confirm the payoff hit is the loudest non-voice sound and sits in a VO pause"
+    },
+    {
+      "level": "PASS",
+      "check": "silence before peak",
+      "detail": "silences >= 0.4 s below -30.0 dBFS: [{'from': 0.0, 'to': 0.95}, {'from': 2.0, 'to': 3.2}, {'from': 5.85, 'to': 9.95}]"
+    }
+  ]
+}
