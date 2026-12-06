@@ -40,6 +40,22 @@ The workflow commits results back to the same branch as `[render] ...`:
 Waiting: run `bash pipeline/wait_for_render.sh 540` (exit 3 means still running: run it again).
 Don't poll in a tight loop. A 5–6 min film takes roughly 30–90 min to master on the runner.
 
+## Copyright guardrail (main rule)
+
+Everything this repo makes must be original and free of copyright or trademark problems.
+- Prompts describe original, fictional subjects in plain words. Never name an artist, studio, film,
+  show, game, character, brand, product, logo, celebrity, real private person or trademarked landmark,
+  and never ask for "in the style of", "inspired by" or a lookalike. `pipeline/prompt_guard.py` blocks the
+  common cases and appends the originality clause to every prompt; it is a floor, not the whole rule.
+- After each image arrives, LOOK at it. Reject it (change `seed`) if it shows readable text, a logo or
+  brand mark, a recognisable landmark, a lookalike of a known character or real person, or a signature.
+  Record the check in images.json: `"review": {"ok": true, "notes": "what you checked"}`. Master refuses
+  any image without it.
+- Music, sound effects and fonts: only files made in this repo or with a licence that allows commercial
+  use; write the source and licence next to the file (`assets/CREDITS.md`). Never use clips, songs or
+  footage from other videos.
+- Facts, quotes and data on screen are restated in our own words, with the source in CREDITS.md.
+
 ## Rules
 
 - Images: Cloudflare's free allowance is 10,000 Neurons a day, about 170 images at 1024×1024.
